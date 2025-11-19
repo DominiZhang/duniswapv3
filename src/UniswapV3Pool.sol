@@ -1,4 +1,32 @@
-pragma solidity ^0.8.14
+pragma solidity ^0.8.14;
+
+import "./lib/Tick.sol";
+import "./lib/Position.sol";
+
+// define error
+error InvalidTickRange();
+error ZeroLiquidity();
+error InsufficientInputAmount();
+
+// define event
+event Mint(
+    address sender,
+    address indexed owner,
+    int24 indexed lowerTick,
+    int24 indexed upperTick,
+    uint128 amount,
+    uint256 amount0,
+    uint256 amount1
+);
+
+// define interface
+interface IERC20 {
+    function balanceOf(address account) external view returns (uint256);
+}
+
+interface IUniswapV3MintCallback {
+    function uniswapV3MintCallback(uint256 amount0, uint256 amount1) external;
+}
 
 contract UniswapV3Pool {
     using Tick for mapping(int24 => Tick.Info);
@@ -6,7 +34,7 @@ contract UniswapV3Pool {
     using Position for Position.Info;
 
     int24 internal constant MIN_TICK = -887272;
-    int24 internal constant MAX_TICK = -MIN_TICk;
+    int24 internal constant MAX_TICK = -MIN_TICK;
 
     // Pool tokends, immutable
     address public immutable token0;
@@ -29,10 +57,10 @@ contract UniswapV3Pool {
     // Positions info
     mapping(bytes32 => Position.Info) public positions;
 
-    contract(
+    constructor(
         address token0_,
         address token1_,
-        uint160 sqltPriceX96;
+        uint160 sqltPriceX96,
         int24 tick
     ) {
         token0 = token0_;
@@ -58,12 +86,17 @@ contract UniswapV3Pool {
         ticks.update(lowerTick, amount);
         ticks.update(upperTick, amount);
 
-        Position.Info storage position = position.get(
+        Position.Info storage position = positions.get(
             owner,
             lowerTick,
             upperTick
         );
         position.update(amount);
+
+        amount0 = 0.998976618347425280 ether; // TODO: replace with calculation
+        amount1 = 5000 ether; // TODO: replace with calculation
+
+        liquidity += uint128(amount);
 
         uint256 balance0Before;
         uint256 balance1Before;
@@ -77,13 +110,15 @@ contract UniswapV3Pool {
             revert InsufficientInputAmount();
         if (amount1 > 0 && balance1Before + amount1 > balance1())
             revert InsufficientInputAmount();
+
+        emit Mint(msg.sender, owner, lowerTick, upperTick, amount, amount0, amount1);
     }
 
-    function balance0() internal returns (uint256 balance) {
+    function balance0() internal view returns (uint256 balance) {
         balance = IERC20(token0).balanceOf(address(this));
     }
 
-    function balance1() internal returns (uint256 balance) {
+    function balance1() internal view returns (uint256 balance) {
         balance = IERC20(token1).balanceOf(address(this));
     }
 }
