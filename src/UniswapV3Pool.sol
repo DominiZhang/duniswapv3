@@ -2,6 +2,7 @@ pragma solidity ^0.8.14;
 
 import "./lib/Tick.sol";
 import "./lib/Position.sol";
+import "forge-std/console.sol";
 
 // define error
 error InvalidTickRange();
@@ -106,6 +107,10 @@ contract UniswapV3Pool {
             amount0, 
             amount1
         );
+        console.log("amount0", amount0);
+        console.log("amount1", amount1);
+        console.log("balance0", balance0());
+        console.log("balance1", balance1());
         if (amount0 > 0 && balance0Before + amount0 > balance0())
             revert InsufficientInputAmount();
         if (amount1 > 0 && balance1Before + amount1 > balance1())

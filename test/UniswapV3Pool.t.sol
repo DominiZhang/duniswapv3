@@ -105,6 +105,7 @@ contract UniswapV3PoolTest is Test {
         );
 
         if (params.mintLiquidity) {
+            shouldTransferInCallback = params.shouldTransferInCallback;
             (poolBalance0, poolBalance1) = pool.mint(
                 address(this),
                 params.lowerTick,
@@ -112,16 +113,14 @@ contract UniswapV3PoolTest is Test {
                 params.liquidity
             );
         }
-
-        shouldTransferInCallback = params.shouldTransferInCallback;
     }
 
     function uniswapV3MintCallback(uint256 amount0, uint256 amount1) public {
         if (shouldTransferInCallback) {
-            IERC20(extra.token0).transferFrom(extra.payer, msg.sender, amount0);
-            IERC20(extra.token1).transferFrom(extra.payer, msg.sender, amount1);
-            // token0.transfer(msg.sender, amount0);
-            // token1.transfer(msg.sender, amount1);
+            // IERC20(extra.token0).transferFrom(extra.payer, msg.sender, amount0);
+            // IERC20(extra.token1).transferFrom(extra.payer, msg.sender, amount1);
+            token0.transfer(msg.sender, amount0);
+            token1.transfer(msg.sender, amount1);
         }
     }
 }
